@@ -1,6 +1,7 @@
 from functools import lru_cache
 
 import numpy as np
+from sentence_transformers import SentenceTransformer
 
 from app.config import get_settings
 
@@ -12,8 +13,6 @@ MAX_CHUNKS = 64
 
 @lru_cache
 def load_model():
-    from sentence_transformers import SentenceTransformer
-
     return SentenceTransformer(get_settings().embedding_model)
 
 

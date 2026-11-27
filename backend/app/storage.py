@@ -34,6 +34,10 @@ def download_pdf(key: str) -> bytes:
     return s3.get_object(Bucket=BUCKET, Key=key)["Body"].read()
 
 
+def delete_pdf(key: str) -> None:
+    s3.delete_object(Bucket=BUCKET, Key=key)
+
+
 def presigned_url(key: str, expires: int = 3600) -> str:
     return s3.generate_presigned_url(
         "get_object", Params={"Bucket": BUCKET, "Key": key}, ExpiresIn=expires

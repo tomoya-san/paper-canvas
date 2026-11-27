@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     embedding_model: str
     embedding_dim: int  # must match embedding_model's output size
     queue_name: str
+    cors_origins: list[str]
 
 
 @lru_cache
