@@ -2,43 +2,55 @@
 
 Upload research PDFs, parse and embed them in a background worker, then find similar papers and cluster them.
 
-## Start the infrastructure
+## Prerequisites
+
+- [Docker](https://www.docker.com/)
+- [uv](https://docs.astral.sh/uv/)
+- [just](https://just.systems/): `brew install just`
+
+Create `backend/.env` from `backend/.env.example` and fill it in. The service settings below work for local development.
+
+## Quick start
 
 From the repo root:
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d
+just dev
 ```
 
-| Service  | Port        | Notes                                                             |
-| -------- | ----------- | ----------------------------------------------------------------- |
-| Postgres | 5432        | user/password `paper`/`paper`, db `paper_canvas`                  |
-| Redis    | 6379        | job queue                                                         |
-| S3       | 9000 / 9001 | 9000 = S3 API, 9001 = web console (`rustfsadmin` / `rustfsadmin`) |
+This starts the containers, installs dependencies, applies migrations, then runs the API and one worker. Ctrl-C stops the API and worker; the containers keep running.
 
-## Run the API and the worker
+The API serves on http://localhost:8000 (interactive docs at http://localhost:8000/docs). The first run downloads the embedding model from Hugging Face, so the worker takes a while to start.
 
-Run both from `backend/`, each in its own terminal.
+Run `just` to list every command:
 
-**API server**
+| Command                    | What it does                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| `just dev`                 | Set up, then run the API and one worker                                               |
+| `just setup`               | Start containers, install dependencies, apply migrations                              |
+| `just api` / `just worker` | Run one of them on its own; run `just worker` again in more terminals for parallelism |
+| `just migrate`             | Apply database migrations                                                             |
+| `just migration "message"` | Create a migration from model changes                                                 |
+| `just stop`                | Stop containers, keep data                                                            |
+| `just reset`               | Stop containers and delete all data (asks first)                                      |
+
+## Services
+
+| Service  | Port        | Notes                             |
+| -------- | ----------- | --------------------------------- |
+| Postgres | 5432        | db `paper_canvas`                 |
+| Redis    | 6379        | job queue                         |
+| S3       | 9000 / 9001 | 9000 = S3 API, 9001 = web console |
+
+The API creates the S3 bucket on startup.
+
+## Changing the database schema
+
+Edit the models in `backend/app/db.py`, then:
 
 ```bash
-uv run uvicorn app.main:app --reload
+just migration "describe the change"
+just migrate
 ```
 
-On startup it creates the `vector` extension, the tables, and the S3 bucket. It serves on http://localhost:8000 (interactive docs at http://localhost:8000/docs).
-
-**Background worker**
-
-```bash
-uv run python worker.py
-```
-
-The first run downloads the embedding model from Hugging Face, so it takes a while. Start more workers in extra terminals for parallelism.
-
-## Stopping and resetting
-
-```bash
-docker compose -f infra/docker-compose.yml down       # stop, keep data
-docker compose -f infra/docker-compose.yml down -v    # stop and delete all data
-```
+Read the generated file in `backend/migrations/versions/` before applying it. Autogenerate can't detect renames (it writes a drop plus an add, which loses data) or Postgres extensions.

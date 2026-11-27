@@ -9,7 +9,7 @@ from rq.job import Job
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.db import Paper, SessionLocal, init_db
+from app.db import Paper, SessionLocal
 from app.queue import queue, redis_conn
 from app.storage import delete_pdf, ensure_bucket, presigned_url, upload_pdf
 
@@ -21,7 +21,6 @@ CLUSTER_PAPERS = "app.tasks.cluster_papers"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db()
     ensure_bucket()
     yield
 
